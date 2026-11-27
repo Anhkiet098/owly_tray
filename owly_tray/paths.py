@@ -20,6 +20,7 @@ LOG_FILE = CACHE_DIR / f"{APP_ID}.log"
 
 AUTOSTART_DIR = Path(os.environ.get("XDG_CONFIG_HOME") or (Path.home() / ".config")) / "autostart"
 AUTOSTART_FILE = AUTOSTART_DIR / f"{APP_ID}.desktop"
+SYSTEM_AUTOSTART_FILE = Path("/etc/xdg/autostart") / f"{APP_ID}.desktop"
 
 DEFAULT_RECEIVE_DIR = Path.home() / "Downloads" / "AirDrop"
 

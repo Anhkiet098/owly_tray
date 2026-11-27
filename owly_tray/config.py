@@ -13,6 +13,7 @@ from .paths import (
     CONFIG_DIR,
     CONFIG_FILE,
     DEFAULT_RECEIVE_DIR,
+    SYSTEM_AUTOSTART_FILE,
     get_app_icon_path,
     get_exec_command,
 )
@@ -109,12 +110,31 @@ def desktop_entry_contents() -> str:
 
 
 def is_autostart_enabled() -> bool:
-    return AUTOSTART_FILE.exists()
+    if AUTOSTART_FILE.exists():
+        try:
+            content = AUTOSTART_FILE.read_text(encoding="utf-8")
+            lines = {ln.strip().lower() for ln in content.splitlines()}
+            if "hidden=true" in lines or "x-gnome-autostart-enabled=false" in lines:
+                return False
+            return True
+        except Exception:
+            return True
+    return SYSTEM_AUTOSTART_FILE.exists()
 
 
 def set_autostart_enabled(enabled: bool) -> None:
     if enabled:
         AUTOSTART_DIR.mkdir(parents=True, exist_ok=True)
         AUTOSTART_FILE.write_text(desktop_entry_contents(), encoding="utf-8")
+    elif SYSTEM_AUTOSTART_FILE.exists():
+        AUTOSTART_DIR.mkdir(parents=True, exist_ok=True)
+        AUTOSTART_FILE.write_text(
+            "[Desktop Entry]\n"
+            "Type=Application\n"
+            f"Name={APP_TITLE}\n"
+            "Hidden=true\n"
+            "X-GNOME-Autostart-enabled=false\n",
+            encoding="utf-8",
+        )
     else:
         AUTOSTART_FILE.unlink(missing_ok=True)
