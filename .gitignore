@@ -1,0 +1,20 @@
+# Python caches & build artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+.pytest_cache/
+
+# Local test suite (kept local, excluded from release repo)
+tests/
+
+# Logs, packaging outputs & OS files
+*.log
+*.deb
+.DS_Store
+*~

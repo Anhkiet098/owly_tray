@@ -1,0 +1,15 @@
+#!/usr/bin/python3
+"""Executable launcher for Owly Tray (works in both repo checkout and /usr/bin install)."""
+
+from pathlib import Path
+import sys
+
+# In a development checkout (or user symlink into the repo), add repo root to sys.path.
+_repo_root = Path(__file__).resolve().parent.parent
+if (_repo_root / "owly_tray").is_dir():
+    sys.path.insert(0, str(_repo_root))
+
+from owly_tray.main import main  # noqa: E402
+
+if __name__ == "__main__":
+    sys.exit(main())
