@@ -68,6 +68,7 @@ fi
 # 6. Docs
 install -m 0644 "$REPO_ROOT/README.md" "$STAGE/usr/share/doc/owly-tray/README.md"
 install -m 0644 "$REPO_ROOT/ARCHITECTURE.md" "$STAGE/usr/share/doc/owly-tray/ARCHITECTURE.md"
+install -m 0644 "$REPO_ROOT/LICENSE" "$STAGE/usr/share/doc/owly-tray/copyright"
 
 # 7. DEBIAN metadata & maintainer scripts
 INSTALLED_SIZE="$(du -sk "$STAGE/usr" "$STAGE/etc" | awk '{sum += $1} END {print sum}')"
