@@ -5,6 +5,10 @@ Biểu tượng AirDrop gọn nhẹ trên thanh top bar cho **Ubuntu GNOME** (v�
 * Chạy trực tiếp bằng `/usr/bin/python3` hệ thống (`GTK 3` + `AyatanaAppIndicator3` / `AppIndicator3`), không cần `venv` hay biên dịch thêm.
 * Hỗ trợ song ngữ **Tiếng Việt / English** (tự nhận theo ngôn ngữ hệ thống hoặc đổi nóng trong **Cài đặt**).
 
+<p align="center">
+  <img src="assets/screenshot-tray.png" alt="Giao diện Owly AirDrop trên thanh top bar Ubuntu GNOME" width="340" />
+</p>
+
 ---
 
 ## Tính năng chính
