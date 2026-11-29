@@ -47,36 +47,35 @@ Biểu tượng AirDrop gọn nhẹ trên thanh top bar cho **Ubuntu GNOME** (v�
    ```
    Nếu kết quả hiện `ready` là máy bạn có thể sử dụng được.
 
-### Bước 2: Đảm bảo đủ thư viện hệ thống
+### Bước 2: Cài đặt Owly Tray
 
-Trên Ubuntu bản tiêu chuẩn các gói này thường đã cài sẵn, nhưng bạn nên chạy lệnh sau để chắc chắn không thiếu dependency:
+#### Cách 1: Cài nhanh bằng gói `.deb` (Khuyên dùng)
+
+1. Tải file `owly-tray_*_all.deb` mới nhất từ trang [Releases của Owly Tray](https://github.com/Anhkiet098/owly_tray/releases).
+2. Cài đặt bằng `apt` (tự động cài đủ mọi thư viện GTK/AppIndicator còn thiếu, đăng ký lệnh `/usr/bin/owly-tray`, menu ứng dụng và tự khởi động):
+   ```bash
+   sudo apt install ./owly-tray_*_all.deb
+   ```
+
+#### Cách 2: Cài từ mã nguồn (GitHub)
 
 ```bash
+# Đảm bảo đủ thư viện hệ thống
 sudo apt update
 sudo apt install python3-gi gir1.2-gtk-3.0 gir1.2-ayatanaappindicator3-0.1 iproute2 xdg-utils
-```
 
-Nếu bạn dùng GNOME thuần hoặc đã từng tắt khay hệ thống, đảm bảo extension AppIndicator đang bật:
-
-```bash
-gnome-extensions enable ubuntu-appindicators@ubuntu.com
-```
-
-### Bước 3: Tải mã nguồn và cài đặt Owly Tray
-
-```bash
+# Tải mã nguồn và cài đặt cho user hiện tại
 git clone https://github.com/Anhkiet098/owly_tray.git
 cd owly_tray
 ./install.sh
 ```
 
-Script `./install.sh` sẽ tự động:
-* Kiểm tra đủ thư viện GTK/AppIndicator và `owly`.
-* Tạo lệnh `~/.local/bin/owly-tray`.
-* Thêm biểu tượng **Owly AirDrop** vào menu ứng dụng Ubuntu (`~/.local/share/applications/owly-tray.desktop`).
-* Bật tự khởi động cùng Ubuntu (`~/.config/autostart/owly-tray.desktop` — có thể tắt/bật lại bất cứ lúc nào trong **Cài đặt**).
+> **Lưu ý cho GNOME thuần:** Nếu biểu tượng không hiện trên thanh top bar (thường gặp nếu bạn đã tắt AppIndicators), hãy bật lại extension:
+> ```bash
+> gnome-extensions enable ubuntu-appindicators@ubuntu.com
+> ```
 
-### Bước 4: Khởi chạy
+### Bước 3: Khởi chạy
 
 Chạy ngay từ terminal:
 
@@ -86,7 +85,7 @@ owly-tray start
 
 Hoặc tìm và mở **Owly AirDrop** từ menu ứng dụng Ubuntu. Biểu tượng AirDrop sẽ xuất hiện trên thanh top bar.
 
-> **Lưu ý:** Nếu lệnh `owly-tray` báo không tìm thấy, hãy mở terminal mới hoặc thêm `~/.local/bin` vào `PATH` (`export PATH="$HOME/.local/bin:$PATH"`).
+> **Lưu ý:** Nếu bạn vừa chuyển từ bản cài nguồn (`~/.local/bin/owly-tray`) sang bản `.deb` (`/usr/bin/owly-tray`) trong cùng một cửa sổ terminal, hãy chạy `hash -r` (hoặc mở tab terminal mới) để Bash cập nhật đường dẫn lệnh mới.
 
 ---
 
@@ -117,16 +116,32 @@ owly-tray --version   # Xem phiên bản
 
 ## Gỡ cài đặt
 
-```bash
-cd owly_tray
-owly-tray stop
-./uninstall.sh
-```
+* **Nếu cài bằng `.deb`:**
+  ```bash
+  owly-tray stop
+  sudo apt remove owly-tray
+  ```
+* **Nếu cài từ mã nguồn (`./install.sh`):**
+  ```bash
+  cd owly_tray
+  owly-tray stop
+  ./uninstall.sh
+  ```
 
-Nếu muốn xóa luôn file cấu hình và nhật ký:
+Nếu muốn xóa luôn file cấu hình và nhật ký cá nhân:
 
 ```bash
 rm -rf ~/.config/owly-tray ~/.cache/owly-tray
+```
+
+---
+
+## Tự đóng gói file `.deb`
+
+```bash
+cd owly_tray
+./packaging/build-deb.sh
+# File đầu ra: dist/owly-tray_<version>-1_all.deb
 ```
 
 ---
@@ -143,7 +158,7 @@ owly_tray/
 │   ├── main.py                # Entrypoint, CLI controls, lockfile & signals
 │   ├── preflight.py           # Startup dependency & GNOME tray checks
 │   ├── paths.py               # Resource discovery (dev vs /usr/share)
-│   ├── config.py              # Config, browse parser & autostart .desktop
+│   ├── config.py              # Config, browse parser & XDG autostart override
 │   ├── i18n.py                # Bilingual EN/VI localization
 │   ├── logging_utils.py       # Rolling memory + file log
 │   ├── notifications.py       # Session D-Bus notifications & Files reveal
@@ -153,9 +168,11 @@ owly_tray/
 │       ├── dialogs.py         # Send, Settings, Accept prompt & Log viewer
 │       └── app.py             # Top bar menu & state coordinator
 ├── icons/                     # Monochrome symbolic & active/busy SVG icons
+├── packaging/
+│   └── build-deb.sh           # Script đóng gói Debian (.deb)
 ├── ARCHITECTURE.md            # Tài liệu kỹ thuật chi tiết
 ├── install.sh
 └── uninstall.sh
 ```
 
-Xem chi tiết kiến trúc, luồng hoạt động (D-Bus, AWDL radio lease, nhận/gửi thời gian thực, xử lý GNOME Wayland) tại [ARCHITECTURE.md](ARCHITECTURE.md).
+Xem chi tiết kiến trúc, luồng hoạt động (D-Bus, AWDL radio lease, nhận/gửi thời gian thực, xử lý GNOME Wayland và cấu trúc gói `.deb`) tại [ARCHITECTURE.md](ARCHITECTURE.md).

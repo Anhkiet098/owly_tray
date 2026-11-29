@@ -55,6 +55,8 @@ owly-tray/
 │       ├── dialogs.py         # Hộp thoại Gửi tệp, Cài đặt, Xác nhận nhận, Xem log
 │       └── app.py             # Điều phối menu top bar, trạng thái & sự kiện
 ├── icons/                     # Bộ icon SVG (symbolic idle, active, busy, app icon)
+├── packaging/
+│   └── build-deb.sh           # Script đóng gói Debian (.deb)
 └── tests/test_core.py         # Unit test chạy bằng unittest (không cần màn hình GUI)
 ```
 
@@ -206,7 +208,31 @@ Thay vì gọi lệnh ngoài `notify-send` (khó bắt sự kiện click mà kh�
 
 ---
 
-## 5. Tệp dữ liệu, Vận hành & Gỡ lỗi
+## 5. Đóng gói Debian (`.deb`) & Quy chuẩn XDG
+
+Script `packaging/build-deb.sh` đọc tự động `__version__` từ `owly_tray/__init__.py`, dựng cây cài đặt sạch trong thư mục tạm, chuẩn hóa toàn bộ quyền thư mục về `0755`, xác thực `.desktop` bằng `desktop-file-validate` rồi đóng gói bằng `dpkg-deb --build --root-owner-group` ra `dist/owly-tray_<version>-1_all.deb`.
+
+### Bố cục cài đặt trong gói `.deb`
+
+| Đường dẫn hệ thống | Quyền | Vai trò |
+| :--- | :--- | :--- |
+| `/usr/bin/owly-tray` | `0755` | Entrypoint thực thi toàn hệ thống (`#!/usr/bin/python3`). |
+| `/usr/lib/python3/dist-packages/owly_tray/` | `0644` | Package Python độc lập phiên bản Python (dùng chung cho Python 3.10–3.14 trên Ubuntu 22.04/24.04/26.04 và Debian 12+). |
+| `/usr/share/owly-tray/icons/*.svg` | `0644` | Bộ icon top bar được `paths.find_icons_dir()` tự động nhận diện. |
+| `/usr/share/icons/hicolor/scalable/apps/owly-tray.svg` | `0644` | Icon ứng dụng chuẩn Freedesktop `hicolor`. |
+| `/usr/share/applications/owly-tray.desktop` | `0644` | Launcher trong menu ứng dụng GNOME (`Exec=/usr/bin/owly-tray`, `Icon=owly-tray`). |
+| `/etc/xdg/autostart/owly-tray.desktop` | `0644` | Autostart toàn hệ thống (khai báo trong `DEBIAN/conffiles`). |
+| `/usr/share/doc/owly-tray/` | `0644` | Tài liệu `README.md` và `ARCHITECTURE.md`. |
+
+### Các quyết định kỹ thuật quan trọng khi đóng gói
+* **`Architecture: all`:** Toàn bộ mã nguồn là Python thuần + SVG nên một file `.deb` duy nhất (~30 KB) cài được trên cả `amd64`, `arm64`, v.v.
+* **`Recommends: owly` thay vì `Depends: owly`:** Tránh chặn người dùng đã tự biên dịch/cài `owly` từ mã nguồn (không qua dpkg). Nếu thiếu binary `owly` lúc chạy, `preflight.py` sẽ hiển thị hộp thoại báo lỗi kèm link tải rõ ràng.
+* **Maintainer scripts (`postinst`, `prerm`, `postrm`):** Tự biên dịch bytecode `.pyc` khi cài, dọn sạch `__pycache__` khi gỡ/nâng cấp để không để lại rác trên `/usr/lib`, và cập nhật `update-desktop-database` + `gtk-update-icon-cache`.
+* **Ghi đè Autostart chuẩn XDG không cần quyền root (`config.py`):** Khi cài qua `.deb`, file `/etc/xdg/autostart/owly-tray.desktop` bật tự khởi động mặc định cho mọi user. Nếu user bỏ chọn *"Tự khởi động cùng Ubuntu"* trong **Settings**, `set_autostart_enabled(False)` sẽ tạo file ghi đè `~/.config/autostart/owly-tray.desktop` chứa `Hidden=true` và `X-GNOME-Autostart-enabled=false` — tắt autostart đúng đặc tả Freedesktop mà không cần `sudo`.
+
+---
+
+## 6. Tệp dữ liệu, Vận hành & Gỡ lỗi
 
 ### Đường dẫn quan trọng trên máy người dùng
 
@@ -215,8 +241,8 @@ Thay vì gọi lệnh ngoài `notify-send` (khó bắt sự kiện click mà kh�
 | Cấu hình người dùng | `~/.config/owly-tray/config.json` | Lưu thư mục nhận, tên thiết bị, `auto_accept`, `last_target`, `language`. |
 | Nhật ký hoạt động | `~/.cache/owly-tray/owly-tray.log` | Ghi toàn bộ log `owly` + trạng thái app (tự làm sạch khi vượt 1 MB). |
 | Khóa đơn tiến trình | `$XDG_RUNTIME_DIR/owly-tray-<uid>.lock` | Chống mở trùng nhiều icon; lưu PID để `owly-tray stop/status` sử dụng. |
-| Launcher menu app | `~/.local/share/applications/owly-tray.desktop` | Biểu tượng trong GNOME App Grid (hoặc `/usr/share/applications/` khi cài `.deb`). |
-| Tự khởi động | `~/.config/autostart/owly-tray.desktop` | Tự mở biểu tượng top bar khi đăng nhập Ubuntu. |
+| Launcher menu app | `/usr/share/applications/owly-tray.desktop` *(hoặc `~/.local/share/applications/`)* | Biểu tượng trong GNOME App Grid. |
+| Tự khởi động | `/etc/xdg/autostart/owly-tray.desktop` & `~/.config/autostart/owly-tray.desktop` | Tự mở biểu tượng top bar khi đăng nhập Ubuntu (user file có thể ghi đè `Hidden=true`). |
 
 ### Lệnh kiểm tra & gỡ lỗi nhanh
 
